@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- New entity, **Volume percent** (`number.<prefix>_volume_percent`): the radio's volume as 0–100. Music
+  Assistant can use it as the radio player's volume, so its volume (and Winamp's in Brassworks) turns
+  the radio itself. The old Volume (0–50) is unchanged.
+  After merging: on the Odroid, update the checkout and run `jvc2mqtt-install`, then follow *The
+  player's volume = the radio's volume* in the README. Tested against a pretend radio, not the real one.
 - `BT_ADAPTER` can now be the adapter's address (`AA:BB:CC:DD:EE:FF`) as well as a name like `hci0`.
   Linux can renumber adapters after a replug, a USB drop or a reboot; an address keeps pointing at the
   same one. The installer and `jvc2mqtt-check` also find the adapter on kernels where they wrongly
