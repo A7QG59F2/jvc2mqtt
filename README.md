@@ -4,7 +4,7 @@ Control a **JVC KD-SX38MBT** car receiver from Home Assistant, and play Music As
 over the receiver's Bluetooth. It runs on **any Linux box with Bluetooth in range of the radio**
 (Debian, DietPi, Raspberry Pi OS); the adapter is a setting (`BT_ADAPTER`). The first host is an
 Odroid C2 with a TP-Link UB500 dongle, whose board setup lives in
-[ODroid-C2-bluetooth-proxy](https://github.com/A7QG59F2/ODroid-C2-bluetooth-proxy); nothing here
+[ODroid-C2-bluetooth-proxy](https://github.com/HomeAssDonkey/ODroid-C2-bluetooth-proxy); nothing here
 depends on it.
 
 The radio accepts **one remote at a time**: while the bridge holds the link, the JVC Remote phone
@@ -24,7 +24,7 @@ On the computer that will talk to the radio (Debian/DietPi/Raspberry Pi OS with 
 
 ```bash
 apt-get update && apt-get install -y git
-git clone https://github.com/A7QG59F2/jvc2mqtt /opt/jvc2mqtt/src
+git clone https://github.com/HomeAssDonkey/jvc2mqtt /opt/jvc2mqtt/src
 cd /opt/jvc2mqtt/src && ./install.sh
 ```
 
