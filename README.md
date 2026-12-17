@@ -139,6 +139,17 @@ shows `RADIO_IDLE_TEXT` instead of STOP (`RADIO_IDLE_STATUS`; which status makes
 text is still being tried). Button presses are sent to HA without
 waiting for its reply; while HA is still busy with two presses, further ones are dropped, not queued.
 
+**The player's volume = the radio's volume.** Music Assistant can set the radio's own volume instead of
+turning down the audio it sends. It sends 0 … 100, so use the percent entity, not
+`number.car_radio_volume` (0 … 50, where 40 % would come out as 80 %). In Music Assistant:
+
+1. *Settings → Providers → Home Assistant → Player Volume Control entities*: add
+   `number.<prefix>_volume_percent`.
+2. *Settings → Players →* the radio's player *→ Volume control*: pick that entity.
+
+Every app that sets the player's volume then turns the radio itself. Turn the radio down first: 100 % is
+the radio's loudest (50, or 30 on Low Power).
+
 **Sound settings for radio playback are made on the radio** (the bridge's EQ, loudness, bass,
 fader/balance entities), not with Music Assistant's DSP: MA restarts playback on every DSP change.
 
@@ -177,6 +188,7 @@ and hourly, and creates these entities through MQTT Discovery (device **Car Radi
 | Entity | Radio side |
 |---|---|
 | `number.car_radio_volume` | 0 … 50, reported by `12 04`; set by stepping Vol+/Vol−. Shows the new value at once and the radio's real one when the steps finish; a newer value steers a run already going. The top is the radio's own AMP GAIN setting (Low Power stops at 30) |
+| `number.car_radio_volume_percent` | The same volume as 0 … 100 %, for Music Assistant (below) |
 | `number.car_radio_fader`, `number.car_radio_balance` | −15 … +15, + = front / right; get `3d 0b`, set `3d 0c` |
 | `select.car_radio_eq_preset` | 11 presets incl. USER; `3d 0e` / `3d 0f` |
 | `number.car_radio_eq_band_01` … `_13` | dB (62.5 Hz … 16 kHz), `3d 04` / `3d 05`; edits within 1 s are saved together |
