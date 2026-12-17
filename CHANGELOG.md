@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- **The repository moved to the `HomeAssDonkey` GitHub organisation.** Links and clone addresses in this repo now use `HomeAssDonkey/…` instead of `A7QG59F2/…`. The old addresses still redirect, so nothing breaks in the meantime.
+  After merging: nothing required. To use the new address, update the repo URL on the board that runs the installer.
+
 - `BT_ADAPTER` can now be the adapter's address (`AA:BB:CC:DD:EE:FF`) as well as a name like `hci0`.
   Linux can renumber adapters after a replug, a USB drop or a reboot; an address keeps pointing at the
   same one. The installer and `jvc2mqtt-check` also find the adapter on kernels where they wrongly
