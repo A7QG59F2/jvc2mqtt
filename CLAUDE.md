@@ -86,6 +86,14 @@ setup stays out of this one.
    on its own now and then), maps MQTT topics to commands, publishes the notifications, uses MQTT
    Discovery, and sets the clock on connect and periodically (drift, DST).
 
+## The Go version of the bridge
+
+`cmd/jvc2mqtt` + `internal/` is the bridge in Go, so it can run without Python (on an Echo with TECHO5,
+started by techo5-speaker-player's `SPEAKER_WITH`). It must stay a drop-in for `bridge/jvc2mqtt.py`: same
+settings, topics, entities and radio commands. A change to one bridge goes into both, and
+`test/compare.sh` must keep saying SAME. Adam wants the radio's audio and controls always on the same
+device. Dependencies are in `vendor/` (after changing one: `go mod tidy && go mod vendor`).
+
 ## Rules from Adam
 
 - Install on Home Assistant only through the Apps store or HACS, with approval; never the Supervisor API.
