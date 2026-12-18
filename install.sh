@@ -21,7 +21,7 @@
 # =============================================================================
 set -euo pipefail
 
-REPO_URL="https://github.com/A7QG59F2/jvc2mqtt"
+REPO_URL="https://github.com/HomeAssDonkey/jvc2mqtt"
 CONF_DIR=/etc/jvc2mqtt
 CONF="$CONF_DIR/jvc2mqtt.conf"
 HA_TOKEN_FILE="$CONF_DIR/ha-token"

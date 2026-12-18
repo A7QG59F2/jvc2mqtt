@@ -29,7 +29,7 @@ on the PC side.
 **Any Linux box with Bluetooth in range of the radio**; the adapter is `BT_ADAPTER`. Nothing may assume
 an Odroid. The first host is an **Odroid C2** on DietPi (Debian 13 trixie) with a **TP-Link UB500**
 (RTL8761BU, `hci0`); that board itself (firmware, BlueZ power-up, Wi-Fi, kiosk, BLE proxy) is set up by
-the separate repo **A7QG59F2/ODroid-C2-bluetooth-proxy**. jvc2mqtt stays out of that repo, and board
+the separate repo **HomeAssDonkey/ODroid-C2-bluetooth-proxy**. jvc2mqtt stays out of that repo, and board
 setup stays out of this one.
 
 | Part | Notes |
