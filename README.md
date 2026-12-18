@@ -17,6 +17,54 @@ app can't connect (turn `switch.car_radio_remote_link` off to let it in).
 | **Radio audio**: Music Assistant player through the radio (Squeezelite → BlueALSA → A2DP) | Works |
 | **Track display + buttons** (AVRCP player mirroring HA's `media_player`) | Being tested |
 | **`jvc2mqtt` bridge**: radio as HA entities over MQTT | Written, tested against a simulated radio; live test next |
+| **Go version of the bridge**: one program, also runs on an Echo with TECHO5 | Same as the Python bridge on the simulated radio; not run on the real one yet |
+
+## The Go version of the bridge
+
+`cmd/jvc2mqtt` is the bridge as one program with nothing to install beside it, so it can run where Python
+can't, such as an Echo running [TECHO5](https://github.com/HuskerMinion/techo5). It reads the same settings
+file and makes the same entities, so Home Assistant can't tell which one is running. Run only one at a
+time: the radio takes one remote.
+
+The Python bridge is still the one `install.sh` sets up. The Go one doesn't do the radio audio or the
+track display; on an Echo, [techo5-speaker-player](https://github.com/HomeAssDonkey/techo5-jvc-player)
+plays to the radio, and starts this bridge whenever the radio connects.
+
+**Get it:** GitHub → **Actions** → newest **Go bridge** → **Artifacts** → `jvc2mqtt`. `jvc2mqtt-arm` is for
+an Echo, `jvc2mqtt-arm64` for an Odroid C2. Or build it: `./build.sh`.
+
+**On an Echo, beside the speaker player** (from PowerShell, then on the Echo):
+
+```powershell
+ssh root@ECHO-IP "mkdir -p /data/speaker-player/jvc2mqtt"
+scp -O jvc2mqtt-arm root@ECHO-IP:/data/speaker-player/jvc2mqtt/jvc2mqtt
+scp -O config/jvc2mqtt.conf.example root@ECHO-IP:/data/speaker-player/jvc2mqtt/jvc2mqtt.conf
+```
+
+```sh
+cd /data/speaker-player/jvc2mqtt
+chmod 755 jvc2mqtt
+vi jvc2mqtt.conf                 # JVC_MAC, MQTT_HOST, MQTT_USER
+cat > mqtt-password              # the MQTT password, then Ctrl-D
+chmod 600 mqtt-password jvc2mqtt.conf
+```
+
+Then in the radio's file under `/data/speaker-player/speakers/`:
+
+```sh
+SPEAKER_WITH="JVC2MQTT_CONF=/data/speaker-player/jvc2mqtt/jvc2mqtt.conf JVC2MQTT_STATE=/data/speaker-player/jvc2mqtt/state.json /data/speaker-player/jvc2mqtt/jvc2mqtt"
+```
+
+and `/data/speaker-player/speaker.sh restart`. Stop the bridge on the Odroid first (`systemctl stop jvc2mqtt`).
+
+| Setting | Default | |
+|---|---|---|
+| `JVC2MQTT_CONF` | `/etc/jvc2mqtt/jvc2mqtt.conf` | the settings file |
+| `JVC2MQTT_MQTT_PASSWORD` | `mqtt-password` beside it | the MQTT password file |
+| `JVC2MQTT_STATE` | `/var/lib/jvc2mqtt/state.json` | remembers the Remote link switch |
+
+**Tests:** `go test ./...`, and `test/compare.sh` runs both bridges against a simulated radio
+(`test/fake_radio.py`) and a local Mosquitto and checks they send exactly the same.
 
 ## Install
 

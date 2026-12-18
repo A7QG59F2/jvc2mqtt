@@ -1,0 +1,27 @@
+name: Go bridge
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq mosquitto mosquitto-clients python3-paho-mqtt
+      - run: shellcheck -S warning build.sh test/compare.sh
+      - run: go vet ./...
+      - run: go test ./...
+      # Both bridges against the simulated radio: they must send the same to MQTT and to the radio.
+      - run: test/compare.sh
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jvc2mqtt
+          path: dist/

@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- **A Go version of the bridge** (`cmd/jvc2mqtt`): one program with nothing to install beside it, so it
+  can also run on an Echo with TECHO5 and keep the radio's controls on the same device that plays to it.
+  Same settings, topics and entities as the Python bridge. Against a simulated radio
+  (`test/compare.sh`), both send exactly the same to MQTT and to the radio. Not run on the real radio yet.
+  After merging: nothing changes on the Odroid; the Python bridge stays. To try the Go one, see *The Go
+  version of the bridge* in the README, and stop the Python one first.
 - New entity, **Volume percent** (`number.<prefix>_volume_percent`): the radio's volume as 0–100. Music
   Assistant can use it as the radio player's volume, so its volume (and Winamp's in Brassworks) turns
   the radio itself. The old Volume (0–50) is unchanged.
