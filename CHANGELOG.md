@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- **The repository moved to the `HomeAssDonkey` GitHub organisation.** Links and clone addresses in this repo now use `HomeAssDonkey/…` instead of `A7QG59F2/…`. The old addresses still redirect, so nothing breaks in the meantime.
+  After merging: nothing required. To use the new address, update the repo URL on the board that runs the installer.
+
 - **A Go version of the bridge** (`cmd/jvc2mqtt`): one program with nothing to install beside it, so it
   can also run on an Echo with TECHO5 and keep the radio's controls on the same device that plays to it.
   Same settings, topics and entities as the Python bridge. Against a simulated radio
