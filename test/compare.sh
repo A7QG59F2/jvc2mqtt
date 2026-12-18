@@ -9,7 +9,7 @@ T=$(mktemp -d)
 MQ=18831
 mosquitto -p $MQ > "$T/mosquitto.log" 2>&1 &
 BROKER=$!
-trap 'kill $BROKER $RADIO 2>/dev/null' EXIT
+trap 'kill $BROKER $RADIO 2>/dev/null || true' EXIT
 cat > "$T/conf" <<C
 JVC_MAC="00:11:22:33:44:55"
 MQTT_HOST="127.0.0.1"
