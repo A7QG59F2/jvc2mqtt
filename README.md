@@ -17,6 +17,54 @@ app can't connect (turn `switch.car_radio_remote_link` off to let it in).
 | **Radio audio**: Music Assistant player through the radio (Squeezelite → BlueALSA → A2DP) | Works |
 | **Track display + buttons** (AVRCP player mirroring HA's `media_player`) | Being tested |
 | **`jvc2mqtt` bridge**: radio as HA entities over MQTT | Written, tested against a simulated radio; live test next |
+| **Go version of the bridge**: one program, also runs on an Echo with TECHO5 | Same as the Python bridge on the simulated radio; not run on the real one yet |
+
+## The Go version of the bridge
+
+`cmd/jvc2mqtt` is the bridge as one program with nothing to install beside it, so it can run where Python
+can't, such as an Echo running [TECHO5](https://github.com/HuskerMinion/techo5). It reads the same settings
+file and makes the same entities, so Home Assistant can't tell which one is running. Run only one at a
+time: the radio takes one remote.
+
+The Python bridge is still the one `install.sh` sets up. The Go one doesn't do the radio audio or the
+track display; on an Echo, [techo5-speaker-player](https://github.com/HomeAssDonkey/techo5-jvc-player)
+plays to the radio, and starts this bridge whenever the radio connects.
+
+**Get it:** GitHub → **Actions** → newest **Go bridge** → **Artifacts** → `jvc2mqtt`. `jvc2mqtt-arm` is for
+an Echo, `jvc2mqtt-arm64` for an Odroid C2. Or build it: `./build.sh`.
+
+**On an Echo, beside the speaker player** (from PowerShell, then on the Echo):
+
+```powershell
+ssh root@ECHO-IP "mkdir -p /data/speaker-player/jvc2mqtt"
+scp -O jvc2mqtt-arm root@ECHO-IP:/data/speaker-player/jvc2mqtt/jvc2mqtt
+scp -O config/jvc2mqtt.conf.example root@ECHO-IP:/data/speaker-player/jvc2mqtt/jvc2mqtt.conf
+```
+
+```sh
+cd /data/speaker-player/jvc2mqtt
+chmod 755 jvc2mqtt
+vi jvc2mqtt.conf                 # JVC_MAC, MQTT_HOST, MQTT_USER
+cat > mqtt-password              # the MQTT password, then Ctrl-D
+chmod 600 mqtt-password jvc2mqtt.conf
+```
+
+Then in the radio's file under `/data/speaker-player/speakers/`:
+
+```sh
+SPEAKER_WITH="JVC2MQTT_CONF=/data/speaker-player/jvc2mqtt/jvc2mqtt.conf JVC2MQTT_STATE=/data/speaker-player/jvc2mqtt/state.json /data/speaker-player/jvc2mqtt/jvc2mqtt"
+```
+
+and `/data/speaker-player/speaker.sh restart`. Stop the bridge on the Odroid first (`systemctl stop jvc2mqtt`).
+
+| Setting | Default | |
+|---|---|---|
+| `JVC2MQTT_CONF` | `/etc/jvc2mqtt/jvc2mqtt.conf` | the settings file |
+| `JVC2MQTT_MQTT_PASSWORD` | `mqtt-password` beside it | the MQTT password file |
+| `JVC2MQTT_STATE` | `/var/lib/jvc2mqtt/state.json` | remembers the Remote link switch |
+
+**Tests:** `go test ./...`, and `test/compare.sh` runs both bridges against a simulated radio
+(`test/fake_radio.py`) and a local Mosquitto and checks they send exactly the same.
 
 ## Install
 
@@ -139,6 +187,17 @@ shows `RADIO_IDLE_TEXT` instead of STOP (`RADIO_IDLE_STATUS`; which status makes
 text is still being tried). Button presses are sent to HA without
 waiting for its reply; while HA is still busy with two presses, further ones are dropped, not queued.
 
+**The player's volume = the radio's volume.** Music Assistant can set the radio's own volume instead of
+turning down the audio it sends. It sends 0 … 100, so use the percent entity, not
+`number.car_radio_volume` (0 … 50, where 40 % would come out as 80 %). In Music Assistant:
+
+1. *Settings → Providers → Home Assistant → Player Volume Control entities*: add
+   `number.<prefix>_volume_percent`.
+2. *Settings → Players →* the radio's player *→ Volume control*: pick that entity.
+
+Every app that sets the player's volume then turns the radio itself. Turn the radio down first: 100 % is
+the radio's loudest (50, or 30 on Low Power).
+
 **Sound settings for radio playback are made on the radio** (the bridge's EQ, loudness, bass,
 fader/balance entities), not with Music Assistant's DSP: MA restarts playback on every DSP change.
 
@@ -177,6 +236,7 @@ and hourly, and creates these entities through MQTT Discovery (device **Car Radi
 | Entity | Radio side |
 |---|---|
 | `number.car_radio_volume` | 0 … 50, reported by `12 04`; set by stepping Vol+/Vol−. Shows the new value at once and the radio's real one when the steps finish; a newer value steers a run already going. The top is the radio's own AMP GAIN setting (Low Power stops at 30) |
+| `number.car_radio_volume_percent` | The same volume as 0 … 100 %, for Music Assistant (below) |
 | `number.car_radio_fader`, `number.car_radio_balance` | −15 … +15, + = front / right; get `3d 0b`, set `3d 0c` |
 | `select.car_radio_eq_preset` | 11 presets incl. USER; `3d 0e` / `3d 0f` |
 | `number.car_radio_eq_band_01` … `_13` | dB (62.5 Hz … 16 kHz), `3d 04` / `3d 05`; edits within 1 s are saved together |

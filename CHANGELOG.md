@@ -7,6 +7,17 @@ Newest first.
 - **The repository moved to the `HomeAssDonkey` GitHub organisation.** Links and clone addresses in this repo now use `HomeAssDonkey/…` instead of `A7QG59F2/…`. The old addresses still redirect, so nothing breaks in the meantime.
   After merging: nothing required. To use the new address, update the repo URL on the board that runs the installer.
 
+- **A Go version of the bridge** (`cmd/jvc2mqtt`): one program with nothing to install beside it, so it
+  can also run on an Echo with TECHO5 and keep the radio's controls on the same device that plays to it.
+  Same settings, topics and entities as the Python bridge. Against a simulated radio
+  (`test/compare.sh`), both send exactly the same to MQTT and to the radio. Not run on the real radio yet.
+  After merging: nothing changes on the Odroid; the Python bridge stays. To try the Go one, see *The Go
+  version of the bridge* in the README, and stop the Python one first.
+- New entity, **Volume percent** (`number.<prefix>_volume_percent`): the radio's volume as 0–100. Music
+  Assistant can use it as the radio player's volume, so its volume (and Winamp's in Brassworks) turns
+  the radio itself. The old Volume (0–50) is unchanged.
+  After merging: on the Odroid, update the checkout and run `jvc2mqtt-install`, then follow *The
+  player's volume = the radio's volume* in the README. Tested against a pretend radio, not the real one.
 - `BT_ADAPTER` can now be the adapter's address (`AA:BB:CC:DD:EE:FF`) as well as a name like `hci0`.
   Linux can renumber adapters after a replug, a USB drop or a reboot; an address keeps pointing at the
   same one. The installer and `jvc2mqtt-check` also find the adapter on kernels where they wrongly

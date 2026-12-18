@@ -5,7 +5,7 @@ Holds the radio's JVC Remote link (RFCOMM, PROTOCOL.md): answers the hello, ACKs
 every frame, sets the radio's clock on connect and hourly, reconnects when the
 link drops, and maps MQTT Discovery entities to the radio's settings:
 
-  volume (Vol+/Vol− steps), fader, balance, EQ preset, 13 EQ bands, loudness,
+  volume (Vol+/Vol− steps; also as 0–100 %, for Music Assistant), fader, balance, EQ preset, 13 EQ bands, loudness,
   bass boost, bass extend, source; plus status sensors (source, tuner, RDS, track).
 
 The radio takes one remote at a time. The "Remote link" switch lets go of it so
@@ -40,6 +40,16 @@ CLOCK_EVERY = 3600          # re-set the radio's clock (drift, DST)
 EQ_SAVE_DELAY = 1.0         # band edits are gathered, then saved together (one 3d 05)
 VOLUME_STEP_WAIT = 1.0      # wait for the radio's 12 04 after each Vol± key
 VOLUME_MAX = 50             # the radio's top (AMP GAIN High Power; Low Power stops it at 30 itself)
+
+
+def percent_to_volume(percent):
+    """0–100 → the radio's 0–VOLUME_MAX. Any percent above 0 is at least the first step."""
+    percent = max(0.0, min(100.0, float(percent)))
+    return max(1, int(percent * VOLUME_MAX / 100 + 0.5)) if percent >= 0.5 else 0
+
+
+def volume_to_percent(volume):
+    return int(volume * 100 / VOLUME_MAX + 0.5)
 
 
 def log(msg):
@@ -226,6 +236,7 @@ class Bridge:
         self.state = {}               # key → last published value
         self.volume, self.volume_n = None, 0
         self.volume_target = None     # newest volume asked for; a step run follows it as it moves
+        self.percent_asked = None     # newest volume_percent asked for, shown as asked
         self.volume_stepping = False  # while stepping, HA is shown the target, not each step
         self.fb = None                # (fader, balance)
         self.eq = None                # jvcproto.EqBands
@@ -266,6 +277,9 @@ class Bridge:
 
         add("volume", "number", "Volume", min=0, max=VOLUME_MAX, step=1, mode="slider",
             icon="mdi:volume-high")
+        # the same volume as 0–100: Music Assistant sends a player's volume on that scale as it is
+        add("volume_percent", "number", "Volume percent", min=0, max=100, step=1, mode="slider",
+            unit_of_measurement="%", icon="mdi:volume-high")
         add("fader", "number", "Fader", min=-15, max=15, step=1, mode="slider", icon="mdi:car-seat",
             entity_category="config")
         add("balance", "number", "Balance", min=-15, max=15, step=1, mode="slider",
@@ -348,18 +362,35 @@ class Bridge:
                 self.discovery()
             return
         key = msg.topic[len(self.base) + 1:-len("/set")]
-        if key == "volume":
+        if key in ("volume", "volume_percent"):
             # only the newest target matters: a dragged slider sends many, and a step run
             # already under way turns toward the newest one instead of finishing each in turn
             try:
-                self.volume_target = max(0, min(VOLUME_MAX, int(float(msg.payload))))
-            except ValueError:
-                log(f"bad value for volume: {msg.payload!r}")
+                if key == "volume":
+                    self.percent_asked = None
+                    self.volume_target = max(0, min(VOLUME_MAX, int(float(msg.payload))))
+                else:
+                    target = percent_to_volume(msg.payload)
+                    self.percent_asked = max(0, min(100, int(float(msg.payload))))
+                    self.volume_target = target
+            except (ValueError, OverflowError):
+                log(f"bad value for {key}: {msg.payload!r}")
                 return
             if self.link:
-                self.publish("volume", self.volume_target)   # HA (and screens) jump straight there
+                self.publish_volume(self.volume_target)   # HA (and screens) jump straight there
+            key = "volume"
         if key in self.entities:
             self.cmds.put((key, msg.payload.decode("utf-8", "replace").strip()))
+
+    def publish_volume(self, volume):
+        """The radio's volume, on both scales. The radio has half as many steps as the percent, so
+        the percent that was asked for stays as asked while it means this volume (a slider set
+        to 67 doesn't jump to 68)."""
+        asked = self.percent_asked
+        if asked is None or percent_to_volume(asked) != volume:
+            self.percent_asked = asked = None
+        self.publish("volume", volume)
+        self.publish("volume_percent", volume_to_percent(volume) if asked is None else asked)
 
     def publish(self, key, value, raw=False):
         v = "" if value is None else str(value)
@@ -373,7 +404,7 @@ class Bridge:
         if k == (0x12, 0x04) and p:
             self.volume, self.volume_n = p[0], self.volume_n + 1
             if not self.volume_stepping:
-                self.publish("volume", p[0])
+                self.publish_volume(p[0])
         elif k == (0x12, 0x02):
             self._eq_name(P.ascii_field(p))
         elif k == (0x12, 0x01) and len(p) >= 3:
@@ -526,7 +557,7 @@ class Bridge:
         finally:
             self.volume_stepping = False
             if self.volume is not None:
-                self.publish("volume", self.volume)
+                self.publish_volume(self.volume)
 
     # ── session / main loop ──────────────────────────────────────────────────
     def set_clock(self):
@@ -572,7 +603,7 @@ class Bridge:
             self.link.close()
             self.link = None
             self.volume, self.eq_dirty_at = None, None
-            self.volume_target, self.volume_stepping = None, False
+            self.volume_target, self.volume_stepping, self.percent_asked = None, False, None
             self.publish("radio", "offline", raw=True)
             self.publish("connected", "OFF")
 
