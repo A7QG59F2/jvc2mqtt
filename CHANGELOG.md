@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- **Shutting down no longer waits 90 seconds for Squeezelite.** On the Odroid a reboot could sit at "A stop job is running for squeezelite.service" for 90 s. Squeezelite plays into BlueALSA, but nothing ordered them, so at shutdown BlueALSA could stop first; Squeezelite then hung on its dead audio device until systemd killed it. The installer now adds `/etc/systemd/system/squeezelite.service.d/zz-stop-before-bluealsa.conf`: Squeezelite stops before BlueALSA and Bluetooth, and its stop timeout is 10 s instead of 90 s. Turning radio audio off removes the file again. I reproduced the 90 s once by stopping BlueALSA first; the fix is not yet seen on a real shutdown with music playing.
+  After merging: on the board run `jvc2mqtt-install` (the garage board already has the same file from a manual fix; the installer rewrites it).
 - **The repository moved to the `HomeAssDonkey` GitHub organisation.** Links and clone addresses in this repo now use `HomeAssDonkey/…` instead of `A7QG59F2/…`. The old addresses still redirect, so nothing breaks in the meantime.
   After merging: nothing required. To use the new address, update the repo URL on the board that runs the installer.
 
